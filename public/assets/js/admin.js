@@ -8,6 +8,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P = {
+  book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   dash: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
   news: '<path d="M4 5h13v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5M8 17h3"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -300,7 +301,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=37';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=38';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -625,10 +626,11 @@ function renderShell() {
       <nav id="menu">${menu().map(([g, it]) => `<div class="grp">${esc(g)}</div>${it.map(([h, l, i]) => `<a href="${h.startsWith('/') ? h : '#/' + h}" data-h="${h}">${ic(i)}${esc(l)}${h === 'messages' ? '<span class="count" id="unread" hidden></span>' : h === 'review' ? '<span class="count" id="pending" hidden></span>' : h === 'notif' ? '<span class="count" id="notifc" hidden></span>' : ''}</a>`).join('')}`).join('')}</nav>
       <div class="side-foot">
         <a href="/" target="_blank">${ic('ext')}Lihat website</a>
+        ${SITE_ELEARN ? `<a href="${esc(SITE_ELEARN)}" target="_blank" rel="noopener">${ic('book')}E-Learning</a>` : ''}
         ${SITE_ALUMNI ? `<a href="${esc(SITE_ALUMNI)}" target="_blank" rel="noopener">${ic('users')}Portal Alumni</a>` : ''}
         <a href="#/account">${ic('key')}Ganti password</a>
         <button id="logout">${ic('out')}Keluar</button>
-        <span style="font-size:.7rem;color:#6e83a2;padding:4px 12px">Versi website: 37</span>
+        <button type="button" class="ver-btn" id="verBtn" title="Lihat daftar perubahan">Versi website: ${APP_VERSION} · <u>apa yang baru?</u></button>
       </div>
     </aside>
     <div class="main">
@@ -975,6 +977,7 @@ V.settings = async (view) => {
       { k: 'hero_title', label: 'Judul besar', help: 'Teks setelah tanda koma akan berwarna oranye.' }, { k: 'hero_subtitle', label: 'Sub judul', type: 'textarea', rows: 2 },
       { k: 'hero_image', label: 'Foto latar beranda (opsional)', type: 'image' }, { k: 'running_text', label: 'Teks berjalan' },
       { k: 'spmb_link', label: 'Tautan info SPMB/PPDB (opsional)', type: 'url' },
+      { k: 'elearning_link', label: 'Alamat E-Learning', type: 'url', help: 'Menu "E-Learning" di website dan panel mengarah ke alamat ini. Kosongkan untuk menyembunyikan menu.' },
       { k: 'alumni_link', label: 'Alamat portal Alumni', type: 'url', help: 'Menu "Alumni" di website dan panel mengarah ke alamat ini. Kosongkan untuk menyembunyikan menu.' },
     ]],
     ['Statistik (kosongkan bila tidak ingin ditampilkan)', [
@@ -1850,11 +1853,35 @@ async function refreshUnread() {
     for (const [id, n] of [['unread', d.unread], ['pending', d.pending]]) { const el = $('#' + id); if (el) { el.textContent = n || ''; el.hidden = !n; } }
   } catch { /* abaikan */ }
 }
-let SITE_ALUMNI = '';
+let SITE_ALUMNI = '', SITE_ELEARN = '';
+// Versi & catatan perubahan (tampil saat "Versi website" di panel diklik) — untuk memastikan pembaruan sudah terpasang
+const APP_VERSION = 38;
+const CHANGELOG = [
+  [38, 'Menu E-Learning (elearning.smkn8-sby.sch.id) di website & panel; catatan perubahan versi di panel.'],
+  [37, 'Tombol Kamera untuk mengambil foto langsung dari HP/webcam di semua form foto.'],
+  [36, '120 data fasilitas SMKN 8 Surabaya dari Sarpras dimasukkan otomatis.'],
+  [35, 'Menu Alumni (alumni.smkn8-sby.sch.id) di website & panel.'],
+  [34, 'Impor fasilitas dari Excel + unduh template.'],
+  [33, 'Menu Fasilitas: ruang kelas, lab, TEFA, aula, dll. Diisi Sarpras & unit masing-masing.'],
+  [32, 'Inklusi ditampilkan sebagai Program Layanan (5 program keahlian + 1 layanan).'],
+  [31, 'Berita & Kegiatan dipisah dari Opini & Artikel Guru.'],
+  [30, 'Notifikasi untuk guru dari WMM; arsip tulisan yang tidak direvisi.'],
+  [29, 'Layanan Pengaduan WhatsApp (ikon petugas di pojok kanan bawah).'],
+  [28, 'Inklusi, edit tulisan yang sudah tayang, perbaikan tombol Hapus, impor Word/PDF/PPT ke berita.'],
+];
+function showChangelog() {
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="modal-card"><h2>Apa yang baru</h2><p class="t-sub" style="white-space:normal;margin:-4px 0 14px">Versi terpasang: <b>${APP_VERSION}</b>. Bila angka ini belum berubah setelah mengunggah pembaruan, tunggu Cloudflare selesai memperbarui lalu muat ulang halaman (Ctrl+F5).</p>
+    <ol class="chlog">${CHANGELOG.map(([v, t]) => `<li${v === APP_VERSION ? ' class="cur"' : ''}><b>v${v}</b><span>${esc(t)}</span></li>`).join('')}</ol>
+    <div class="form-actions"><button class="btn btn-primary" data-x>Tutup</button></div></div>`;
+  document.body.appendChild(m);
+  m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); });
+}
 async function loadUnits() {
   const s = await fetch('/api/site').then((r) => r.json());
   UNITS = s.units; UNIT = Object.fromEntries(UNITS.map((u) => [u.slug, u]));
   SITE_ALUMNI = /^https?:\/\//i.test(s.settings?.alumni_link || '') ? s.settings.alumni_link : '';
+  SITE_ELEARN = /^https?:\/\//i.test(s.settings?.elearning_link || '') ? s.settings.elearning_link : '';
 }
 
 // ---------- Login / pembuatan admin pertama ----------
@@ -1898,6 +1925,7 @@ async function boot() {
     ME = st.user;
     await loadUnits();
     renderShell(); route();
+    $("#verBtn")?.addEventListener("click", showChangelog);
     refreshUnread().then((d) => { if (isGuru() && d?.unread) toast(`Anda punya ${d.unread} notifikasi baru dari WMM. Lihat di menu Notifikasi.`); });
   } catch (e) {
     $('#app').innerHTML = `<div class="boot" style="opacity:1"><div class="notice bad">${esc(e.message)}</div></div>`;
