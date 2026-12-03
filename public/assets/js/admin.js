@@ -301,7 +301,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=38';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=39';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -1855,8 +1855,9 @@ async function refreshUnread() {
 }
 let SITE_ALUMNI = '', SITE_ELEARN = '';
 // Versi & catatan perubahan (tampil saat "Versi website" di panel diklik) — untuk memastikan pembaruan sudah terpasang
-const APP_VERSION = 38;
+const APP_VERSION = 39;
 const CHANGELOG = [
+  [39, 'Menu utama dirapikan: tulisan E-Learning, Program Keahlian, dll. tidak lagi terpotong/patah dua baris di layar lebar.'],
   [38, 'Menu E-Learning (elearning.smkn8-sby.sch.id) di website & panel; catatan perubahan versi di panel.'],
   [37, 'Tombol Kamera untuk mengambil foto langsung dari HP/webcam di semua form foto.'],
   [36, '120 data fasilitas SMKN 8 Surabaya dari Sarpras dimasukkan otomatis.'],

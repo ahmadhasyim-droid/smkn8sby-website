@@ -1058,8 +1058,9 @@ select.chip-btn { appearance: auto; padding-right: 10px; }
 .fm-own { margin: 6px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: .86rem; color: var(--muted); }
 .fm-own a { color: var(--blue); font-weight: 700; }
 @media (max-width: 820px) { .fm-box { grid-template-columns: 1fr; } .fm-media { min-height: 220px; } .fm-main { max-height: 46vh; } .fm-feat { grid-template-columns: 1fr; } .fm-info { padding: 20px; } }
-/* menu utama lebih rapat di laptop agar semua menu (termasuk E-Learning & Alumni) muat satu baris */
-@media (min-width: 1181px) and (max-width: 1440px) {
+/* menu utama (desktop, wadah 1200px) dibuat rapat & tidak patah baris agar semua menu (termasuk E-Learning & Alumni) muat satu baris */
+@media (min-width: 1181px) {
+  .nav > a, .nav .dd > button { white-space: nowrap; }
   .site-header .wrap { gap: 12px; }
   .brand { gap: 8px; }
   .brand img { width: 40px; }
