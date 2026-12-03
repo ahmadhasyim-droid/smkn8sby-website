@@ -342,3 +342,16 @@ td.act .btn + .btn { margin-left: 4px; }
 .imgs-add:hover { border-color: var(--blue); color: var(--blue); }
 .imgs-add[hidden] { display: none; }
 .imgs-add .ico { width: 20px; height: 20px; }
+/* ambil foto dari kamera */
+.img-field .row { flex-wrap: wrap; }
+.imgs-add[data-imgs-cam] { border-style: dashed; color: #0f766e; }
+.imgs-add[data-imgs-cam]:hover { border-color: #0f766e; color: #0f766e; }
+.cam-card { width: min(760px, 100%) !important; }
+.cam-card h2 { display: flex; align-items: center; gap: 10px; }
+.cam-card h2 .ico { width: 26px; height: 26px; }
+.cam-view { position: relative; background: #0d1a2e; border-radius: 10px; overflow: hidden; aspect-ratio: 4/3; display: grid; place-items: center; }
+.cam-view video, .cam-view canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cam-view video[hidden], .cam-view canvas[hidden] { display: none; }
+.cam-msg { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #c9d4e3; padding: 24px; font-size: .92rem; line-height: 1.5; }
+.cam-msg[hidden] { display: none; }
+.cam-card .btn[hidden], .imgs-add[hidden] { display: none !important; }

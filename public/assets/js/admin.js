@@ -40,6 +40,7 @@ const P = {
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   building: '<path d="M4 21V5l8-3 8 3v16M4 21h16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
@@ -117,11 +118,11 @@ function fieldHtml(f, val) {
     case 'color': return wrap(`<div class="color-row"><input type="color" value="${esc(v || '#235ba4')}" oninput="this.nextElementSibling.value=this.value"><input type="text" ${name} value="${esc(v)}" pattern="#[0-9a-fA-F]{6}" oninput="if(/^#[0-9a-f]{6}$/i.test(this.value))this.previousElementSibling.value=this.value"></div>`);
     case 'images': { const list = String(v || '').split(/\n+/).filter(Boolean);
       return `<div class="field"><span>${esc(f.label)}</span><div class="imgs-field" data-imgs="${f.k}"><input type="hidden" ${name} value="${esc(list.join('\n'))}"><input type="file" accept="image/*" multiple hidden>
-        <div class="imgs-grid">${list.map((u) => `<span class="imgs-it" style="background-image:url('${esc(u)}')" data-u="${esc(u)}"><button type="button" title="Hapus foto" aria-label="Hapus foto">×</button></span>`).join('')}<button type="button" class="imgs-add" data-imgs-add>${ic('plus')}<span>Tambah foto</span></button></div></div></div>`; }
+        <div class="imgs-grid">${list.map((u) => `<span class="imgs-it" style="background-image:url('${esc(u)}')" data-u="${esc(u)}"><button type="button" title="Hapus foto" aria-label="Hapus foto">×</button></span>`).join('')}<button type="button" class="imgs-add" data-imgs-add>${ic('plus')}<span>Tambah foto</span></button><button type="button" class="imgs-add" data-imgs-cam>${ic('camera')}<span>Kamera</span></button></div></div></div>`; }
     case 'image': case 'logo': return `<div class="field${f.half ? ' half' : ''}"><span>${esc(f.label)}</span><div class="img-field${f.type === 'logo' ? ' logo' : ''}" data-img="${f.k}">
       <div class="preview" style="${v ? `background-image:url('${esc(v)}')` : ''}">${v ? '' : 'Belum ada gambar'}</div>
       <input type="hidden" ${name} value="${esc(v)}"><input type="file" accept="image/*">
-      <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih gambar</button><button type="button" class="btn btn-danger btn-sm" data-clear${v ? '' : ' hidden'}>Hapus</button></div></div>${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
+      <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih gambar</button><button type="button" class="btn btn-line btn-sm" data-cam>${ic('camera')}Kamera</button><button type="button" class="btn btn-danger btn-sm" data-clear${v ? '' : ' hidden'}>Hapus</button></div></div>${f.help ? `<small>${esc(f.help)}</small>` : ''}</div>`;
     case 'rich': return `<div class="field"><span>${esc(f.label)}</span><div class="editor" data-rich="${f.k}">
       <div class="editor-bar">
         <button type="button" data-cmd="bold" title="Tebal"><b>B</b></button><button type="button" data-cmd="italic" title="Miring"><i>I</i></button><button type="button" data-cmd="underline" title="Garis bawah"><u>U</u></button>
@@ -138,6 +139,51 @@ function fieldHtml(f, val) {
     default: return wrap(`<input type="${f.type || 'text'}" ${name} value="${esc(v)}" ${f.list ? `list="${f.list}" autocomplete="off"` : ''} ${f.required ? 'required' : ''} ${f.max ? `maxlength="${f.max}"` : ''} ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''}>`);
   }
 }
+// ---------- Ambil foto langsung dari kamera ----------
+// HP/tablet: membuka aplikasi kamera bawaan. Laptop/komputer: jendela webcam dengan tombol "Ambil foto".
+function takePhoto() {
+  const viaInput = () => new Promise((ok) => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'environment');
+    inp.onchange = () => ok(inp.files[0] || null); inp.click();
+  });
+  const touch = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  if (touch || !navigator.mediaDevices?.getUserMedia) return viaInput();
+  return new Promise((ok) => {
+    const m = document.createElement('div'); m.className = 'modal cam-modal';
+    m.innerHTML = `<div class="modal-card cam-card"><h2>${ic('camera')}Ambil foto</h2>
+      <div class="cam-view"><video autoplay playsinline muted></video><canvas hidden></canvas><div class="cam-msg">Menyalakan kamera… Izinkan akses kamera bila browser bertanya.</div></div>
+      <div class="form-actions"><button type="button" class="btn btn-line" data-x>Batal</button><button type="button" class="btn btn-line" data-flip hidden>Ganti kamera</button>
+        <button type="button" class="btn btn-line" data-retake hidden>Ulangi</button><button type="button" class="btn btn-primary" data-shot disabled>${ic('camera')}Ambil foto</button><button type="button" class="btn btn-primary" data-use hidden>${ic('check')}Gunakan foto</button></div></div>`;
+    document.body.appendChild(m);
+    const video = $('video', m), canvas = $('canvas', m), msg = $('.cam-msg', m);
+    let stream = null, devices = [], di = 0, done = false;
+    const stop = () => { stream?.getTracks().forEach((t) => t.stop()); stream = null; };
+    const finish = (v) => { if (done) return; done = true; stop(); m.remove(); ok(v); };
+    const start = async () => {
+      stop(); msg.hidden = false; $('[data-shot]', m).disabled = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: devices[di] ? { deviceId: { exact: devices[di].deviceId }, width: { ideal: 1920 } } : { facingMode: 'environment', width: { ideal: 1920 } }, audio: false });
+        video.srcObject = stream; await video.play(); msg.hidden = true; $('[data-shot]', m).disabled = false;
+        if (!devices.length) { devices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput'); $('[data-flip]', m).hidden = devices.length < 2; }
+      } catch (e) {
+        msg.innerHTML = e?.name === 'NotAllowedError' ? 'Akses kamera ditolak. Izinkan kamera di pengaturan browser (ikon gembok di samping alamat), lalu coba lagi.' : 'Kamera tidak ditemukan atau sedang dipakai aplikasi lain.';
+        const alt = document.createElement('button'); alt.type = 'button'; alt.className = 'btn btn-line btn-sm'; alt.style.marginTop = '10px'; alt.textContent = 'Pilih file foto saja';
+        alt.onclick = async () => { const f = await viaInput(); finish(f); }; msg.appendChild(document.createElement('br')); msg.appendChild(alt);
+      }
+    };
+    $('[data-x]', m).onclick = () => finish(null);
+    m.addEventListener('click', (e) => { if (e.target === m) finish(null); });
+    $('[data-flip]', m).onclick = () => { di = (di + 1) % devices.length; start(); };
+    $('[data-shot]', m).onclick = () => {
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight; canvas.getContext('2d').drawImage(video, 0, 0);
+      video.hidden = true; canvas.hidden = false; stop();
+      ['shot', 'flip'].forEach((k) => ($(`[data-${k}]`, m).hidden = true)); ['retake', 'use'].forEach((k) => ($(`[data-${k}]`, m).hidden = false));
+    };
+    $('[data-retake]', m).onclick = () => { video.hidden = false; canvas.hidden = true; ['retake', 'use'].forEach((k) => ($(`[data-${k}]`, m).hidden = true)); $('[data-shot]', m).hidden = false; $('[data-flip]', m).hidden = devices.length < 2; start(); };
+    $('[data-use]', m).onclick = () => canvas.toBlob((b) => finish(b ? new File([b], `kamera-${Date.now()}.jpg`, { type: 'image/jpeg' }) : null), 'image/jpeg', 0.92);
+    start();
+  });
+}
 function bindForm(root, fields) {
   // gambar
   $$('[data-img]', root).forEach((box) => {
@@ -145,23 +191,24 @@ function bindForm(root, fields) {
     const file = $('input[type=file]', box), hid = $('input[type=hidden]', box), pv = $('.preview', box), clr = $('[data-clear]', box);
     $('[data-pick]', box).onclick = () => file.click();
     clr.onclick = () => { hid.value = ''; pv.style.backgroundImage = ''; pv.textContent = 'Belum ada gambar'; clr.hidden = true; };
-    file.onchange = async () => {
-      if (!file.files[0]) return;
+    const put = async (fl) => {
+      if (!fl) return;
       pv.textContent = 'Mengunggah…';
-      try { const url = await uploadImage(file.files[0], f.maxW || (f.type === 'logo' ? 600 : 1600), f.tag); hid.value = url; pv.style.backgroundImage = `url('${url}')`; pv.textContent = ''; clr.hidden = false; }
-      catch (e) { pv.textContent = ''; toast(e.message, true); }
-      file.value = '';
+      try { const url = await uploadImage(fl, f.maxW || (f.type === 'logo' ? 600 : 1600), f.tag); hid.value = url; pv.style.backgroundImage = `url('${url}')`; pv.textContent = ''; clr.hidden = false; }
+      catch (e) { pv.textContent = hid.value ? '' : 'Belum ada gambar'; toast(e.message, true); }
     };
+    file.onchange = async () => { await put(file.files[0]); file.value = ''; };
+    const cam = $('[data-cam]', box); if (cam) cam.onclick = async () => put(await takePhoto());
   });
   // banyak foto (galeri kecil)
   $$('[data-imgs]', root).forEach((box) => {
     const hid = $('input[type=hidden]', box), file = $('input[type=file]', box), grid = $('.imgs-grid', box), add = $('[data-imgs-add]', box), MAX = 8;
-    const sync = () => { const list = $$('.imgs-it', grid).map((x) => x.dataset.u); hid.value = list.join('\n'); add.hidden = list.length >= MAX; };
+    const sync = () => { const list = $$('.imgs-it', grid).map((x) => x.dataset.u); hid.value = list.join('\n'); add.hidden = list.length >= MAX; const c = $('[data-imgs-cam]', box); if (c) c.hidden = list.length >= MAX; };
     const bindIt = (it) => { $('button', it).onclick = () => { it.remove(); sync(); }; };
     $$('.imgs-it', grid).forEach(bindIt); sync();
     add.onclick = () => file.click();
-    file.onchange = async () => {
-      const files = [...file.files].slice(0, MAX - $$('.imgs-it', grid).length); file.value = '';
+    const camT = $('[data-imgs-cam]', box);
+    const upMany = async (files) => {
       for (const fl of files) {
         const ph = document.createElement('span'); ph.className = 'imgs-it loading'; ph.textContent = 'Mengunggah…'; grid.insertBefore(ph, add);
         try { const u = await uploadImage(fl, 1600); ph.className = 'imgs-it'; ph.textContent = ''; ph.dataset.u = u; ph.style.backgroundImage = `url('${u}')`; ph.innerHTML = '<button type="button" title="Hapus foto" aria-label="Hapus foto">×</button>'; bindIt(ph); }
@@ -169,6 +216,8 @@ function bindForm(root, fields) {
         sync();
       }
     };
+    file.onchange = async () => { const files = [...file.files].slice(0, MAX - $$('.imgs-it', grid).length); file.value = ''; await upMany(files); };
+    if (camT) camT.onclick = async () => { if ($$('.imgs-it', grid).length >= MAX) return toast(`Maksimal ${MAX} foto.`, true); const fl = await takePhoto(); if (fl) await upMany([fl]); };
   });
   // editor teks
   $$('[data-rich]', root).forEach((ed) => {
@@ -251,7 +300,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=36';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=37';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -579,7 +628,7 @@ function renderShell() {
         ${SITE_ALUMNI ? `<a href="${esc(SITE_ALUMNI)}" target="_blank" rel="noopener">${ic('users')}Portal Alumni</a>` : ''}
         <a href="#/account">${ic('key')}Ganti password</a>
         <button id="logout">${ic('out')}Keluar</button>
-        <span style="font-size:.7rem;color:#6e83a2;padding:4px 12px">Versi website: 36</span>
+        <span style="font-size:.7rem;color:#6e83a2;padding:4px 12px">Versi website: 37</span>
       </div>
     </aside>
     <div class="main">
@@ -1180,7 +1229,7 @@ function cvItemField(f, v) {
   if (f.type === 'img') return `<div class="field"><span>${esc(f.label)}</span><div class="img-field cv-img" data-cvimg>
       <div class="preview" style="${v ? `background-image:url('${esc(v)}')` : ''}">${v ? '' : 'Belum ada gambar'}</div>
       <input type="hidden" data-f="${f.k}" value="${esc(v)}"><input type="file" accept="image/*">
-      <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih gambar</button><button type="button" class="btn btn-danger btn-sm" data-clear${v ? '' : ' hidden'}>Hapus</button></div></div></div>`;
+      <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih gambar</button><button type="button" class="btn btn-line btn-sm" data-cam>${ic('camera')}Kamera</button><button type="button" class="btn btn-danger btn-sm" data-clear${v ? '' : ' hidden'}>Hapus</button></div></div></div>`;
   if (f.type === 'select') return `<label class="field${f.half ? ' half' : ''}">${lab}<select data-f="${f.k}">${f.opts().map((o) => `<option value="${esc(o.v)}"${o.v === v ? ' selected' : ''}>${esc(o.l)}</option>`).join('')}${v && !f.opts().some((o) => o.v === v) ? `<option selected>${esc(v)}</option>` : ''}</select></label>`;
   if (f.type === 'textarea') return `<label class="field">${lab}<textarea data-f="${f.k}" rows="2">${esc(v)}</textarea></label>`;
   return `<label class="field${f.half ? ' half' : ''}">${lab}<input type="${f.type === 'url' ? 'url' : 'text'}" data-f="${f.k}" value="${esc(v)}"${f.placeholder ? ` placeholder="${esc(f.placeholder)}"` : ''}></label>`;
@@ -1209,7 +1258,7 @@ V.profil = async (view) => {
     <div class="box"><h3>Data diri</h3><div class="prof-top">
       <div class="field"><span>Foto profil</span><div class="img-field logo photo" data-img="photo"><div class="preview" style="${p.photo ? `background-image:url('${esc(p.photo)}')` : ''}">${p.photo ? '' : 'Belum ada foto'}</div>
         <input type="hidden" name="photo" value="${esc(p.photo || '')}"><input type="file" accept="image/*">
-        <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih foto</button><button type="button" class="btn btn-danger btn-sm" data-clear${p.photo ? '' : ' hidden'}>Hapus</button></div></div><small>Foto formal, wajah terlihat jelas. Otomatis diperkecil.</small></div>
+        <div class="row"><button type="button" class="btn btn-line btn-sm" data-pick>${ic('upload')}Pilih foto</button><button type="button" class="btn btn-line btn-sm" data-cam>${ic('camera')}Kamera</button><button type="button" class="btn btn-danger btn-sm" data-clear${p.photo ? '' : ' hidden'}>Hapus</button></div></div><small>Foto formal, wajah terlihat jelas. Otomatis diperkecil.</small></div>
       <div class="fields">${PROFILE_FIELDS.map((f) => fieldHtml(f, vals[f.k])).join('')}</div></div></div>
     ${CV.map(([k, title, help, add, fields]) => `<div class="box cv-sec" data-sec="${k}"><h3>${esc(title)}</h3>${help ? `<p class="t-sub" style="margin:-6px 0 14px;white-space:normal">${esc(help)}</p>` : ''}
       <div class="cv-list">${(p.data?.[k] || []).map((it) => cvItemHtml(fields, it)).join('')}</div>
@@ -1256,6 +1305,7 @@ V.profil = async (view) => {
       const file = $('input[type=file]', box), hid = $('input[type=hidden]', box), pv = $('.preview', box), clr = $('[data-clear]', box);
       $('[data-pick]', box).onclick = () => file.click();
       clr.onclick = () => { hid.value = ''; pv.style.backgroundImage = ''; pv.textContent = 'Belum ada gambar'; clr.hidden = true; markDirty(); };
+      $('[data-cam]', box).onclick = async () => { const fl = await takePhoto(); if (!fl) return; const dt = new DataTransfer(); dt.items.add(fl); file.files = dt.files; file.onchange(); };
       file.onchange = async () => {
         if (!file.files[0]) return;
         pv.textContent = 'Mengunggah…';
