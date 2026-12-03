@@ -8,6 +8,7 @@ import { SARPRAS_ASSETS, SARPRAS_LOCATIONS, SARPRAS_ANNOUNCEMENT, SARPRAS_TEMPLA
 import { DUDI_SEED } from '../../lib/dudi-seed.js';
 import { PRESTASI_SEED } from '../../lib/prestasi-seed.js';
 import { LOWONGAN_SEED } from '../../lib/lowongan-seed.js';
+import { FACILITIES_SEED } from '../../lib/facilities-seed.js';
 import { cleanProfile, profileImages, completeness, MAX_PROFILE_IMAGES, PROFILE_MEDIA_TAG } from '../../lib/guru-profile.js';
 const JURUSAN = new Set(DEFAULT_UNITS.filter((u) => u.type === 'jurusan').map((u) => u.slug));
 
@@ -19,7 +20,7 @@ const GURU_CATS = ['opini', 'tips', 'artikel'];
 const POST_CATS = ['berita', 'kegiatan', 'prestasi', 'pengumuman', ...GURU_CATS];
 const isGuru = (user) => user.role === 'guru';
 const canReview = (user) => user.role === 'admin' || user.unit_slug === 'waka-wmm';
-const PRIVATE_SETTINGS = ['schema_version', 'ig_token', 'ig_token_refreshed', 'dudi_seeded', 'prestasi_seeded', 'sarpras_seeded', 'tefa_seeded', 'backup_interval', 'notif_email', 'notif_from', 'notif_last'];
+const PRIVATE_SETTINGS = ['schema_version', 'ig_token', 'ig_token_refreshed', 'dudi_seeded', 'prestasi_seeded', 'sarpras_seeded', 'tefa_seeded', 'facilities_seeded', 'backup_interval', 'notif_email', 'notif_from', 'notif_last'];
 const FEED_TTL = 60 * 60 * 1000; // feed YouTube/Instagram diperbarui tiap 1 jam
 
 // ---------------- feed YouTube & Instagram ----------------
@@ -207,6 +208,7 @@ async function ensureSchema(db) {
   await seedPrestasi(db);
   await seedLowongan(db);
   await seedTefa(db);
+  await seedFacilities(db);
   await seedSarpras(db);
   try { await db.prepare(`UPDATE sarpras_assets SET src_updated=updated_at WHERE src_updated IS NULL AND created_by IS NULL`).run(); } catch (_) { /* abaikan */ }
   await db.prepare(`INSERT OR REPLACE INTO settings(key,value) VALUES('schema_version',?)`).bind(SCHEMA_VERSION).run();
@@ -247,6 +249,21 @@ async function seedTefa(db) {
   }
   stmts.push(db.prepare(`INSERT OR REPLACE INTO settings(key,value) VALUES('tefa_seeded','1')`));
   await db.batch(stmts);
+}
+
+// Data fasilitas awal dari Sarpras (sekali saja). Fasilitas yang namanya sudah ada tidak ditimpa, foto diunggah manual.
+async function seedFacilities(db) {
+  if ((await db.prepare(`SELECT value FROM settings WHERE key='facilities_seeded'`).first('value')) === '1') return;
+  const have = new Set((await db.prepare(`SELECT LOWER(TRIM(name)) n FROM facilities`).all()).results.map((r) => r.n));
+  const units = new Set((await db.prepare(`SELECT slug FROM units`).all()).results.map((r) => r.slug));
+  const t = now(), stmts = [];
+  for (const f of FACILITIES_SEED) {
+    if (have.has(f.name.trim().toLowerCase())) continue;
+    stmts.push(db.prepare(`INSERT INTO facilities(name,category,unit_slug,location,quantity,capacity,area,condition,description,features,sort,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .bind(f.name, f.category, units.has(f.unit_slug) ? f.unit_slug : 'sekolah', f.location || null, f.quantity ?? null, f.capacity ?? null, f.area ?? null, f.condition || null, f.description || null, f.features || null, f.sort || 0, t, t));
+  }
+  stmts.push(db.prepare(`INSERT OR REPLACE INTO settings(key,value) VALUES('facilities_seeded','1')`));
+  for (let i = 0; i < stmts.length; i += 50) await db.batch(stmts.slice(i, i + 50));
 }
 
 // ---------------- VIDEO BERITA (YouTube / TikTok / Instagram) ----------------

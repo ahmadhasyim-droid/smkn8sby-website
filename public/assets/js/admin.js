@@ -251,7 +251,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=35';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=36';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -579,7 +579,7 @@ function renderShell() {
         ${SITE_ALUMNI ? `<a href="${esc(SITE_ALUMNI)}" target="_blank" rel="noopener">${ic('users')}Portal Alumni</a>` : ''}
         <a href="#/account">${ic('key')}Ganti password</a>
         <button id="logout">${ic('out')}Keluar</button>
-        <span style="font-size:.7rem;color:#6e83a2;padding:4px 12px">Versi website: 35</span>
+        <span style="font-size:.7rem;color:#6e83a2;padding:4px 12px">Versi website: 36</span>
       </div>
     </aside>
     <div class="main">
