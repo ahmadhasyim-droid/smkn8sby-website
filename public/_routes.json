@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Fungsi server hanya dijalankan untuk halaman & API; file gambar/CSS/JS langsung dari CDN (hemat kuota)",
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/robots.txt", "/favicon.ico"]
+}

@@ -301,7 +301,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=39';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=40';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -1001,6 +1001,12 @@ V.settings = async (view) => {
       { k: 'ig_feed_url', label: 'Cara mudah: URL feed Instagram (JSON) dari Behold.so', type: 'url', placeholder: 'https://feeds.behold.so/…', help: 'Daftar gratis di behold.so, hubungkan akun Instagram sekolah, buat feed bertipe JSON, lalu tempel URL-nya di sini.' },
       { k: 'ig_token', label: 'Atau: Instagram access token (dari Meta Developer)', help: 'Opsional. Cara mendapatkannya ada di README bagian "Feed Instagram otomatis". Token diperpanjang otomatis oleh sistem dan tidak pernah ditampilkan ke pengunjung.' },
       { k: 'ig_posts', label: 'Atau: link postingan Instagram pilihan (satu per baris, maks. 6)', type: 'textarea', rows: 4, help: 'Dipakai bila token belum diisi. Contoh: https://www.instagram.com/p/XXXXXXXX/' },
+    ]],
+    ['Google & mesin pencari (SEO)', [
+      { k: 'google_verify', label: 'Kode verifikasi Google Search Console', placeholder: 'contoh: AbCdEf123… atau tempel seluruh <meta name="google-site-verification" …>',
+        help: 'Isi bila memilih metode verifikasi "Tag HTML" di Search Console. Bila verifikasi lewat DNS Cloudflare, biarkan kosong. Daftar halaman untuk Google: https://smkn8-sby.sch.id/sitemap.xml' },
+      { k: 'seo_guru', label: 'Profil guru yang dipublikasikan muncul di Google', type: 'select', half: true, opts: () => [{ v: '0', l: 'Tidak (disarankan)' }, { v: '1', l: 'Ya, boleh diindeks' }],
+        help: 'Bila "Tidak", profil guru tetap bisa dibuka di website tetapi tidak dicari Google — mengurangi risiko nama guru dicatut penipu. Profil privat & tautan khusus tidak pernah diindeks.' },
     ]],
     ['Profil Guru (keamanan)', [
       { k: 'guru_profiles', label: 'Halaman Profil Guru di website', type: 'select', half: true, opts: () => [{ v: '1', l: 'Tampilkan' }, { v: '0', l: 'Sembunyikan semua' }],
@@ -1855,8 +1861,9 @@ async function refreshUnread() {
 }
 let SITE_ALUMNI = '', SITE_ELEARN = '';
 // Versi & catatan perubahan (tampil saat "Versi website" di panel diklik) — untuk memastikan pembaruan sudah terpasang
-const APP_VERSION = 39;
+const APP_VERSION = 40;
 const CHANGELOG = [
+  [40, 'SEO Google: sitemap.xml otomatis, judul & deskripsi tiap halaman, data terstruktur sekolah/berita, isi halaman bisa dibaca Google; pengaturan verifikasi Search Console.'],
   [39, 'Menu utama dirapikan: tulisan E-Learning, Program Keahlian, dll. tidak lagi terpotong/patah dua baris di layar lebar.'],
   [38, 'Menu E-Learning (elearning.smkn8-sby.sch.id) di website & panel; catatan perubahan versi di panel.'],
   [37, 'Tombol Kamera untuk mengambil foto langsung dari HP/webcam di semua form foto.'],

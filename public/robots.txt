@@ -1,3 +1,12 @@
+# Mesin pencari boleh membaca semua halaman publik.
+# /api/ sengaja TIDAK diblokir: isi halaman (berita, jurusan, fasilitas) dimuat dari sana,
+# jadi Google perlu membacanya untuk melihat isi halaman. Data panel tetap terlindungi login.
 User-agent: *
 Disallow: /admin/
-Disallow: /api/
+Disallow: /login
+Disallow: /sarpras
+Disallow: /api/auth
+Disallow: /api/admin
+Disallow: /api/sarpras
+
+Sitemap: https://smkn8-sby.sch.id/sitemap.xml

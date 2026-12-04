@@ -1075,3 +1075,8 @@ select.chip-btn { appearance: auto; padding-right: 10px; }
   .nav > .dd:last-of-type .dd-panel { left: auto; right: 0; transform: translateY(6px); }
   .nav > .dd:last-of-type:hover .dd-panel, .nav > .dd:last-of-type:focus-within .dd-panel, .nav > .dd:last-of-type.open .dd-panel { transform: none; }
 }
+/* ringkasan isi untuk mesin pencari (tampil sekejap sebelum JavaScript memuat halaman lengkap) */
+.seo-pre { min-height: 60vh; padding: 48px 16px; color: var(--muted); max-width: 760px; }
+.seo-pre h1 { font-size: 1.6rem; color: var(--ink); margin: 0 0 10px; }
+.seo-pre h2 { font-size: 1.05rem; color: var(--ink); margin: 18px 0 6px; }
+.seo-pre ul { padding-left: 18px; } .seo-pre a { color: var(--blue); }

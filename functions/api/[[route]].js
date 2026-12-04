@@ -128,7 +128,7 @@ const IG_IMG_HOST = /(^|\.)(cdninstagram\.com|fbcdn\.net)$/i;
 
 // ---------------- util ----------------
 const json = (data, status = 200, headers = {}) =>
-  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', ...headers } });
 const err = (message, status = 400) => json({ error: message }, status);
 const now = () => new Date().toISOString();
 const enc = new TextEncoder();

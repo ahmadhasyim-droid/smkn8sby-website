@@ -289,3 +289,10 @@ Video/akun harus **publik** agar bisa diputar di website.
 - Menu **Katalog Produk & Layanan**: tambah/ubah/hapus produk, foto, kategori (ada saran), harga + keterangan harga (mis. *mulai*, *per porsi*), estimasi waktu, label, urutan, dan tampil/sembunyikan.
 - **Profil Unit**: isi **No. WhatsApp pemesanan** (bila kosong memakai WhatsApp sekolah), **Jam layanan**, **Lokasi layanan**, dan **Catatan pemesanan**.
 - Daftar "Produk & layanan" lama otomatis dijadikan item katalog awal (tanpa foto & harga); tinggal dilengkapi.
+
+## SEO & Google Search Console (v40)
+- `/sitemap.xml` dibuat otomatis dari database (halaman utama, jurusan, lembaga, TEFA, berita, artikel guru).
+- Setiap halaman mendapat judul, deskripsi, tautan kanonik, Open Graph, dan data terstruktur (School, NewsArticle/Article, Breadcrumb) lewat `functions/_middleware.js` + `lib/seo.js`.
+- Salinan di `*.pages.dev` otomatis `noindex` agar tidak bersaing dengan domain resmi.
+- Daftarkan domain di https://search.google.com/search-console (properti **Domain**, verifikasi lewat record TXT di DNS Cloudflare), lalu kirim sitemap `https://smkn8-sby.sch.id/sitemap.xml`.
+- Pengaturan Situs → "Google & mesin pencari": kode verifikasi tag HTML (opsional) dan izin profil guru diindeks (default: tidak).
