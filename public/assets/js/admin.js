@@ -301,7 +301,7 @@ function bindImageTools(ed, area) {
 let docImportP = null;
 const loadDocImport = () => (docImportP ||= new Promise((ok, no) => {
   if (window.DocImport) return ok(window.DocImport);
-  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=40';
+  const sc = document.createElement('script'); sc.src = '/assets/js/doc-import.js?v=41';
   sc.onload = () => ok(window.DocImport); sc.onerror = () => { docImportP = null; no(new Error('Gagal memuat fitur impor. Periksa koneksi lalu coba lagi.')); };
   document.head.appendChild(sc);
 }));
@@ -1861,8 +1861,9 @@ async function refreshUnread() {
 }
 let SITE_ALUMNI = '', SITE_ELEARN = '';
 // Versi & catatan perubahan (tampil saat "Versi website" di panel diklik) — untuk memastikan pembaruan sudah terpasang
-const APP_VERSION = 40;
+const APP_VERSION = 41;
 const CHANGELOG = [
+  [41, 'SEO: www.smkn8-sby.sch.id dialihkan permanen ke smkn8-sby.sch.id; alamat lama website WordPress (berita 2019–2023, kategori, halaman PSB) dialihkan ke halaman baru yang sesuai.'],
   [40, 'SEO Google: sitemap.xml otomatis, judul & deskripsi tiap halaman, data terstruktur sekolah/berita, isi halaman bisa dibaca Google; pengaturan verifikasi Search Console.'],
   [39, 'Menu utama dirapikan: tulisan E-Learning, Program Keahlian, dll. tidak lagi terpotong/patah dua baris di layar lebar.'],
   [38, 'Menu E-Learning (elearning.smkn8-sby.sch.id) di website & panel; catatan perubahan versi di panel.'],
